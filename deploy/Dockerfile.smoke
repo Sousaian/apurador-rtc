@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+WORKDIR /projeto
+COPY --chmod=0444 scripts/f0_smoke.py /projeto/scripts/f0_smoke.py
+COPY --chmod=0444 tests/fixtures/regular.json tests/fixtures/simples.json tests/fixtures/nfse.xml /projeto/tests/fixtures/
+RUN chmod 0555 /projeto/scripts /projeto/tests /projeto/tests/fixtures
+USER 10001:10001
+CMD ["python", "-B", "/projeto/scripts/f0_smoke.py"]

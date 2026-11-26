@@ -1,0 +1,76 @@
+name: apurador-rtc-f0
+services:
+  regular:
+    image: apurador-rtc-regular:f0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.java
+      args:
+        JAR: .local/artifacts/api-regime-geral.jar
+        NOTICE: upstream/licenses/calculadora-rtc-regime-regular.MIT
+    environment:
+      VERSAO_OFFLINE_URL: http://127.0.0.1:9
+      OTEL_SDK_DISABLED: "true"
+      MANAGEMENT_TRACING_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ../.local/db
+        target: /app/calculadora/db
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [f0]
+    read_only: true
+    # SQLite JDBC extrai a biblioteca nativa aqui; o banco continua somente leitura.
+    tmpfs: ["/tmp:rw,nosuid,nodev,exec"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  simples:
+    image: apurador-rtc-simples:f0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.java
+      args:
+        JAR: .local/artifacts/api-simples-nacional.jar
+        NOTICE: upstream/licenses/calculadora-rtc-simples-nacional.MIT
+    environment:
+      DB_DOWNLOAD_URL: ""
+      VERSAO_URL: http://127.0.0.1:9
+      OTEL_SDK_DISABLED: "true"
+      MANAGEMENT_TRACING_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ../.local/db
+        target: /app/calculadora/db
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [f0]
+    read_only: true
+    # SQLite JDBC extrai a biblioteca nativa aqui; o banco continua somente leitura.
+    tmpfs: ["/tmp:rw,nosuid,nodev,exec"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  danfse:
+    image: apurador-rtc-danfse:f0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.danfse
+    networks: [f0]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  smoke:
+    image: apurador-rtc-smoke:f0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.smoke
+    profiles: [teste]
+    depends_on: [regular, simples, danfse]
+    networks: [f0]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  f0:
+    internal: true

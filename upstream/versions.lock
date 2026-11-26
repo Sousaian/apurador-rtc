@@ -1,0 +1,29 @@
+{
+  "formato": 1,
+  "componentes": [
+    {
+      "repositorio": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+      "versao": "1.7.2",
+      "commit": "39363aa84103c6d58f7e8e76acb2f592691ec382",
+      "pre_release": false,
+      "arquivo": "calculadora-rtc-regime-regular.tar.gz",
+      "sha256": "4d7cc4c5c81c747adefd35d13f2c158f629ec757030da84f6e2870938c9f6954"
+    },
+    {
+      "repositorio": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+      "versao": "1.0.2",
+      "commit": "f90b6525e6d5823e784baecfc6fef0ad2f04b74f",
+      "pre_release": false,
+      "arquivo": "calculadora-rtc-simples-nacional.tar.gz",
+      "sha256": "dce49ddc2bfad9d710dd8006140fa4938699405268a3e7e9fd18ff6c65bdf287"
+    },
+    {
+      "repositorio": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+      "versao": "1.0.0",
+      "commit": "8d79e6b2f7fad6375340afcb51c85ed370c64a14",
+      "pre_release": true,
+      "arquivo": "calculadora-rtc-gerador-danfse.tar.gz",
+      "sha256": "c152145ffa58145fb360087db87cd71dca63b37281d6d2ef6f626d79e491b38b"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+Apurador RTC — Quokk
+Código próprio: Apache-2.0 (LICENSE).
+Produto independente, sem vínculo, chancela ou afiliação governamental.
+Componentes ReceitaFederal fixados em upstream/versions.lock: MIT.
+Avisos integrais: upstream/licenses/*.MIT; também incluídos nas imagens.
+Fixtures JSON derivadas dos exemplos upstream; XML derivado de teste upstream,
+com ambiente de homologação, nome sintético e identificador inválido zerado.

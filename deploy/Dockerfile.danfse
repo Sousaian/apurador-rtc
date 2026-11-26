@@ -1,0 +1,7 @@
+FROM scratch
+WORKDIR /app
+COPY .local/artifacts/danfse-service /app/danfse-service
+COPY upstream/licenses/calculadora-rtc-gerador-danfse.MIT /app/licenses/MIT
+USER 10001:10001
+ENV SERVER_PORT=8080 OTEL_SDK_DISABLED=true
+ENTRYPOINT ["/app/danfse-service"]

@@ -1,0 +1,26 @@
+# Sobreposição ao F0: usar SEMPRE junto de compose.f0.yaml.
+#   docker compose -f deploy/compose.f0.yaml -f deploy/compose.app.yaml ...
+# Motores continuam só na rede interna f0, sem portas. Somente o app publica,
+# e apenas em loopback do host. Demonstração local, não produção.
+services:
+  app:
+    image: apurador-rtc-app:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.app
+    environment:
+      # Fixos no servidor; o navegador não escolhe destino.
+      APURADOR_REGULAR_URL: http://regular:8080
+      APURADOR_SIMPLES_URL: http://simples:8082
+      APURADOR_HOSTS: 127.0.0.1,localhost
+      APURADOR_TIMEOUT_S: "30"
+    networks: [f0, borda]
+    ports:
+      - "127.0.0.1:${APURADOR_PORT:-8000}:8000"
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  # Necessária para publicar a porta (rede internal não publica). Só o app a usa.
+  borda: {}
