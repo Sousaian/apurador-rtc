@@ -208,6 +208,126 @@ textarea:disabled {
   background: var(--neutro-fundo);
 }
 
+/* Formulário da operação. fieldset tem min-width: min-content por padrão, o que
+   provoca rolagem horizontal em 360 px; zera aqui. */
+fieldset {
+  min-width: 0;
+}
+.envoltorio {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.secao,
+.item-form {
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  margin: 0 0 0.875rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+.secao > legend,
+.item-form > legend {
+  font-weight: 650;
+  padding: 0 0.25rem;
+}
+.secao-itens > h3 {
+  margin-top: 1rem;
+}
+.secao-itens > h3:focus-visible {
+  outline-offset: 4px;
+}
+.campos {
+  display: grid;
+  gap: 0.625rem 0.875rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+}
+.campo {
+  min-width: 0;
+}
+.rotulo-campo {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.chave {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--suave);
+  overflow-wrap: anywhere;
+}
+.campo input,
+.campo select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.125rem;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--texto);
+}
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'] {
+  border-color: var(--erro-texto);
+  border-width: 2px;
+}
+.campo input:disabled,
+.campo select:disabled {
+  background: var(--neutro-fundo);
+}
+.ajuda-campo {
+  margin: 0.125rem 0 0;
+  color: var(--suave);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.erro-campo {
+  margin: 0.125rem 0 0;
+  color: var(--erro-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.grupo {
+  grid-column: 1 / -1;
+  border-left: 3px solid var(--borda);
+  padding-left: 0.625rem;
+  min-width: 0;
+}
+.grupo > summary {
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.grupo > fieldset {
+  border: 0;
+  margin: 0.375rem 0 0;
+  padding: 0;
+}
+.estado-grupo {
+  color: var(--suave);
+  font-weight: 400;
+}
+.item-acoes {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.25rem 0 0.25rem;
+}
+button.discreto {
+  font-size: 0.875rem;
+  padding: 0.25rem 0.625rem;
+}
+.preservados {
+  overflow-wrap: anywhere;
+}
+.avancado {
+  border-top: 1px solid var(--borda);
+  padding-top: 0.5rem;
+}
+
 .acoes {
   display: flex;
   flex-wrap: wrap;

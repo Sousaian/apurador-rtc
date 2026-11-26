@@ -42,6 +42,7 @@ export async function carregarExemplo(regime: Regime): Promise<string> {
   }
   if (!resp.ok) throw new FalhaApi(`HTTP_${resp.status}`, 'Exemplo indisponível.', resp.status)
   // Texto bruto: o exemplo não passa por JSON.parse/stringify, preservando 100.00 etc.
+  // A leitura para o formulário usa o parser sem perdas de src/arvore.js.
   return resp.text()
 }
 
@@ -63,7 +64,8 @@ function eEnvelope(v: unknown): v is Envelope {
   )
 }
 
-// O texto do editor segue intacto ao servidor; números não passam por float.
+// Corpo = serialização sem perdas da árvore do formulário (src/arvore.js); o texto
+// segue intacto ao servidor e números não passam por float.
 export async function simular(regime: Regime, texto: string, sinal: AbortSignal): Promise<Envelope> {
   const dados = await requisitar(`/api/simular/${regime}`, {
     method: 'POST',

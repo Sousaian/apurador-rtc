@@ -73,7 +73,7 @@ def verificar_ui(base):
     status, cab, js = http(base, 'GET', scripts[0])
     exigir(status == 200 and 'javascript' in cab.get_content_type(), 'bundle JS não servido')
     # Marcadores ASCII (esbuild escapa não-ASCII): textos e estados da tela.
-    for marcador in (b'Restaurar exemplo', b'CALCULO_SIMULADO', b'INCONSISTENCIA_ENTRADA',
+    for marcador in (b'Restaurar exemplo', b'Adicionar item', b'CALCULO_SIMULADO', b'INCONSISTENCIA_ENTRADA',
                      b'/api/simular/', b'versions.lock'):
         exigir(marcador in js, 'marcador de UI ausente no bundle')
     status, _, css = http(base, 'GET', estilos[0])
