@@ -9,7 +9,9 @@ Não usar dados reais de clientes.
 
 | Parte | Arquivo | Papel |
 |---|---|---|
-| UI | `web/` (React 18 + Vite 5, TS) | Regime, JSON editável com restauração do exemplo, execução, estados vazio/carregando/erro, resultado por item, avisos e versões |
+| UI | `web/` (React 18 + Vite 5, TS) | Regime, formulário por regime a partir do exemplo (JSON avançado secundário), restauração do exemplo, execução, estados vazio/carregando/erro, resultado por item, avisos e versões |
+| Núcleo do formulário | `web/src/arvore.js` (+ `.d.ts`), `web/src/esquema.ts` | Parser/serializador JSON sem perdas; campos exibidos por regime |
+| Testes da UI | `web/test/arvore.test.mjs` | `node --test`, sem dependências: round-trip das fixtures, centavos, opcionais |
 | Adaptador | `app/apurador/` (FastAPI) | Mapeamento fixo regime → motor/rota, limites, prazos, erros sanitizados, envelope com resumo |
 | Testes de API | `tests/test_api.py`, `tests/test_resultado.py` | Motor falso em loopback; não substituem os motores reais |
 | E2E | `scripts/e2e_app.py` | UI servida + API + motores reais do F0, reaproveitando os validadores do smoke |
@@ -36,7 +38,68 @@ Rotas fixas no código (`app/apurador/main.py`), conferidas em `scripts/f0_smoke
 Valores: a resposta upstream é lida com `Decimal`; números não inteiros seguem como
 **string com o texto exato do motor** (`"1000.00"`, `"56.76"`). Inteiros na faixa exata do
 JavaScript (ex.: `nObj`, `tpRBSN`) seguem como número; acima disso, string. O navegador
-envia o texto do editor sem `JSON.parse`/`stringify` e não faz aritmética com valores.
+não usa `JSON.parse`/`stringify`, `Number` nem `parseFloat` na operação e não faz
+aritmética com valores (ver “Formulário da operação”).
+
+## Formulário da operação
+
+Entrada principal: formulário com campos por regime, carregado do exemplo da fixture.
+O JSON fica em “Modo JSON avançado” (secundário).
+
+| Regime | Seções | Itens |
+|---|---|---|
+| `regular` | Identificação (`id`, `versao`); Fato gerador e local (`dhFatoGerador`, `uf`, `municipio`) | `numero`, `ncm`, `nbs`, `cst`, `cClassTrib`, `baseCalculo`, `quantidade`, `unidade`; grupos `aliquotasNominais` (`cbs`, `ibsEstadual`, `ibsMunicipal`, `impostoSeletivo.adValorem`) e `impostoSeletivo` (`cst`, `cClassTrib`, `baseCalculo`, `quantidade`, `unidade`, `impostoInformado`) |
+| `simples` | Identificação; Documento e enquadramento (`data`, `tpDoc`, `CRT`, `aliquotasEfetivas.fatorR`, `.impedimentoSublimite`, `.anexoI.pCBSSN`, `.anexoI.pIBSSN`) | `numero`, `cAtivSN`, `cClassTrib`, `baseCalculo`, `valorImpostoSeletivo` |
+
+Origem: somente chaves e tipos JSON presentes em `tests/fixtures/*.json`
+(`web/src/esquema.ts`). Não há listas de opções, defaults, alíquotas ou datas
+próprias. Rótulos em português acompanham sempre o nome exato do campo.
+
+Como funciona, sem perdas:
+
+- O exemplo é lido por `web/src/arvore.js`: cada número guarda o **texto original**
+  (`100.00`, `10.0`), strings seguem strings (`"1000.00"`, `"000001"`), a ordem das
+  chaves é mantida. O corpo enviado é a serialização dessa árvore (indentada); sem
+  edição, tem exatamente os mesmos tokens da fixture (coberto por teste). O adaptador
+  continua repassando os bytes recebidos sem alteração.
+- Tipo preservado: valor existente mantém o próprio tipo JSON (número continua número,
+  string continua string); o tipo do exemplo só vale para campo ausente que passa a ser preenchido.
+- Campos fora do esquema (em qualquer nível) **não são descartados**: aparecem listados
+  como “preservados sem edição” e voltam ao corpo como estavam. Editáveis no modo JSON.
+  Com chave duplicada, o formulário edita a última ocorrência e mantém as demais.
+- Campo vazio = campo **omitido** do corpo. Preencher um campo ausente o acrescenta ao
+  fim do objeto; preencher campo de grupo ausente (ex.: `impostoSeletivo` do item 1)
+  cria o grupo; esvaziar o último campo de um grupo remove o grupo vazio.
+- Booleanos: seleção `(ausente)` / `true` / `false`.
+
+Vírgula/ponto e validação (somente formato, nunca regra fiscal):
+
+- Campos número JSON e campos string decimal do exemplo (`baseCalculo`,
+  `valorImpostoSeletivo`, `pCBSSN`, `pIBSSN` no Simples) aceitam **um** separador
+  decimal, vírgula ou ponto: `1234,56` é enviado como `1234.56`. O campo mostra
+  “Enviado como …” quando o texto enviado difere do digitado. Casas e zeros à direita
+  são mantidos (`0,10` → `0.10`). Espaços nas pontas são ignorados.
+- Recusados, com erro no próprio campo: separador de milhar ou separadores misturados
+  (`1.000,00`, `1,000.00`), espaço interno, `+`, zeros à esquerda (`01`; código com
+  zeros deve ser texto), `.5`, `1.`, texto não numérico. Aceita-se a gramática de número
+  JSON (RFC 8259), incluindo expoente.
+- Campos de texto (códigos, UF, datas) seguem **exatamente** como digitados; zeros à
+  esquerda intactos. Datas não são validadas na interface.
+- Com campo inválido, nada é enviado: aparece o total de erros e o foco vai ao
+  primeiro campo inválido (`aria-invalid`, mensagem ligada por `aria-describedby`).
+- Obrigatoriedade, faixas, tamanhos de código e coerência fiscal ficam com o motor;
+  as mensagens dele aparecem no resultado, como antes.
+
+Itens: “Adicionar item” acrescenta `{}` (nada é pré-preenchido, nem `numero`);
+“Remover item” fica desativado com um item só; remover não renumera `numero`.
+“Restaurar exemplo” volta o regime atual à fixture. Cada regime guarda a própria
+edição ao alternar.
+
+Modo JSON avançado: mostra o corpo que será enviado. Editar o texto bloqueia o
+formulário e o envio até “Aplicar JSON ao formulário” (substitui a operação inteira,
+lida pelo mesmo parser sem perdas) ou “Descartar alterações do JSON”. Não há
+sincronização automática a cada tecla, para não perder edições de nenhum dos lados.
+JSON inválido mostra linha/coluna e não altera o formulário.
 
 `resumo.situacao` só classifica o que o motor declarou, sem regra fiscal:
 `rejeitado` (HTTP não 2xx) > `sem_itens` > `falha` (nenhum item com cálculo) >
@@ -119,24 +182,45 @@ python -B -m unittest discover -s tests -v   # F0 + resultado (stdlib); API pula
 python -m venv .local/venv && .local/venv/bin/pip install -r app/requirements.txt
 .local/venv/bin/python -B -m unittest discover -s tests -v   # inclui tests/test_api.py
 (cd web && npm run typecheck)
+(cd web && npm test)   # node --test, sem dependências; lê tests/fixtures/
 ```
+
+`npm test` cobre: round-trip das duas fixtures (mesmos tokens, nenhum campo perdido),
+números e códigos com texto exato, centavos com vírgula/ponto, valores que `float`
+arredondaria, entradas ambíguas recusadas, edição que preserva opcionais, IS aninhado e
+campos desconhecidos, criação/remoção de grupo, mínimo de um item e bloqueio por campo inválido.
+Não cobre renderização React nem navegador.
 
 Sem FastAPI, `tests/test_api.py` aparece como `skipped` com motivo `PENDENTE`; isso não é aprovação.
 
 ## Verificação manual no navegador (pendente a cada mudança de UI)
 
-- Teclado: Tab percorre regime, editor, executar, restaurar, detalhes; foco sempre visível.
-- Regular com exemplo: faixa “Resultado parcial”, item 4 com `INCONSISTENCIA_ENTRADA`,
+- Teclado: Tab percorre regime, campos, grupos (`summary`), adicionar/remover item,
+  executar, restaurar, modo JSON, detalhes; foco sempre visível.
+- Regular com exemplo sem edição: faixa “Resultado parcial”, item 4 com `INCONSISTENCIA_ENTRADA`,
   `REG-011` em `#/itens/3/ncm`, três itens `CALCULO_SIMULADO`, totais com alerta.
-- Simples com exemplo: item 1 `CALCULADO`, valores como texto do motor.
-- JSON quebrado: mensagem junto ao editor, nada enviado. “Restaurar exemplo” volta à fixture.
+  Item 2 mostra os dois grupos de IS preenchidos; itens 1, 3 e 4 mostram `impostoSeletivo` ausente e recolhido.
+- Simples com exemplo sem edição: item 1 `CALCULADO`, valores como texto do motor;
+  `pCBSSN` continua `"1.1612"` (string) no modo JSON.
+- `baseCalculo` do item 1 (regular) como `100,50`: “Enviado como 100.50”; modo JSON mostra `100.50` sem aspas.
+- `1.000,00` em campo numérico: erro no campo, executar não envia e foca o campo.
+- Adicionar item: item vazio, foco no primeiro campo; com um item, “Remover item” desativado.
+- JSON avançado quebrado: mensagem com linha/coluna, formulário intacto. “Restaurar exemplo” volta à fixture.
 - Motores parados: erro `APURADOR-MOTOR_INDISPONIVEL`, sem detalhes internos.
-- Largura de 360 px: uma coluna, tabelas com rolagem horizontal.
+- Largura de 360 px: uma coluna, campos empilhados, **sem rolagem horizontal da página**
+  (só tabelas do resultado rolam dentro da própria região).
+- Leitor de tela: cada campo com rótulo, ajuda e erro anunciados; seções e itens como `fieldset`/`legend`.
 - DevTools → Rede: nenhuma requisição fora do origin.
 
 ## Limites conhecidos
 
 - Versão do motor é pin declarado, não leitura do motor em execução; versão da base fiscal não é exibida.
 - `app/requirements.txt` tem versões fixadas, ainda sem hashes.
-- Edição apenas em JSON (sem campos simples), para não reserializar decimais no navegador.
-- Sem teste automatizado em navegador real; o E2E verifica HTML/bundle servidos e a API.
+- Formulário cobre só os campos presentes nas fixtures; demais campos do contrato
+  ficam no modo JSON avançado (preservados no envio). Nomes e tipos não foram
+  conferidos nos fontes upstream (`.local/src` ausente neste checkout), só nas fixtures.
+- O corpo enviado pela UI é a serialização indentada da árvore: mesmos tokens da
+  fixture, não os mesmos bytes (espaços diferem). O E2E continua enviando a fixture byte a byte.
+- Campo vazio é omitido: a UI não envia string vazia `""`; isso só é possível no modo JSON.
+- Sem teste automatizado em navegador real; o E2E verifica HTML/bundle servidos e a API;
+  `npm test` cobre o núcleo do formulário, não a renderização.
