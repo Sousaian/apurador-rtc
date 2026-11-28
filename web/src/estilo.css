@@ -574,6 +574,37 @@ details summary {
   overflow-wrap: anywhere;
 }
 
+/* Consulta de códigos: largura total abaixo do simulador; uma coluna em telas estreitas. */
+.atalho {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+}
+.atalho a {
+  color: var(--foco);
+}
+.consulta {
+  grid-column: 1 / -1;
+}
+.consulta > h2:focus-visible,
+.consulta-retorno > h3:focus-visible {
+  outline-offset: 4px;
+}
+.consulta-grade {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0.75rem;
+}
+@media (min-width: 60rem) {
+  .consulta-grade {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}
+.consulta-retorno {
+  min-width: 0;
+}
+
 .rodape {
   margin-top: 1.5rem;
   color: var(--suave);

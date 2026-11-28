@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 RAIZ = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location('f0_smoke', RAIZ / 'scripts' / 'f0_smoke.py')
@@ -74,7 +74,8 @@ def verificar_ui(base):
     exigir(status == 200 and 'javascript' in cab.get_content_type(), 'bundle JS não servido')
     # Marcadores ASCII (esbuild escapa não-ASCII): textos e estados da tela.
     for marcador in (b'Restaurar exemplo', b'Adicionar item', b'CALCULO_SIMULADO', b'INCONSISTENCIA_ENTRADA',
-                     b'/api/simular/', b'versions.lock'):
+                     b'/api/simular/', b'versions.lock', b'/api/consultas/', b'cclasstrib-cbs-ibs',
+                     b'AAAA-MM-DD', b'nao_encontrado'):
         exigir(marcador in js, 'marcador de UI ausente no bundle')
     status, _, css = http(base, 'GET', estilos[0])
     exigir(status == 200 and b'focus-visible' in css, 'CSS sem foco visível')
@@ -132,6 +133,68 @@ def verificar_simples(env):
     exigir(env['motor']['versao'] == '1.0.2', 'versão simples divergente')
 
 
+def consultar(base, tipo, codigo, data):
+    caminho = f'/api/consultas/{tipo}?' + urlencode({'codigo': codigo, 'data': data})
+    limite = time.monotonic() + 90
+    while True:
+        status, cab, corpo = http(base, 'GET', caminho)
+        if status != 502 or time.monotonic() >= limite:
+            break
+        if json.loads(corpo).get('erro', {}).get('codigo') != 'APURADOR-MOTOR_INDISPONIVEL':
+            break
+        time.sleep(2)
+    exigir(cab.get_content_type() == 'application/json', f'consulta {tipo}: resposta não JSON')
+    return status, json.loads(corpo)
+
+
+def _forma(valor):
+    """Só nomes de campos e tipos JSON, nunca valores: ajuda a alinhar o DTO real."""
+    if isinstance(valor, dict):
+        return '{' + ', '.join(f'{k}: {type(v).__name__}' for k, v in sorted(valor.items())) + '}'
+    if isinstance(valor, list):
+        return f'lista[{len(valor)}] de ' + (_forma(valor[0]) if valor else '—')
+    return type(valor).__name__
+
+
+def verificar_consultas(base):
+    # Códigos e data vêm do exemplo F0 do Regular (itens com cálculo): dado de teste, não default.
+    exemplo = json.loads((RAIZ / 'tests/fixtures/regular.json').read_text('utf-8'))
+    data = exemplo['dhFatoGerador'][:10]
+    itens = exemplo['itens']
+    casos = [('ncm', itens[1]['ncm']), ('nbs', itens[2]['nbs']), ('cclasstrib-cbs-ibs', itens[1]['cClassTrib'])]
+    exigir(casos[2][1].startswith('0'), 'caso de zero à esquerda ausente da fixture')
+    for tipo, codigo in casos:
+        status, env = consultar(base, tipo, codigo, data)
+        exigir(status == 200, f'consulta {tipo}: adaptador HTTP {status}')
+        exigir(env['codigo'] == codigo and env['data'] == data, f'consulta {tipo}: código/data não preservados')
+        exigir(env['motor']['versao'] == '1.7.2' and 'não verificado' in env['motor']['origem_versao'],
+               f'consulta {tipo}: versão/origem divergente')
+        up = env['upstream']
+        exigir(env['situacao'] == 'encontrado',
+               f'consulta {tipo}: situação {env["situacao"]}, HTTP upstream {up["status"]}')
+        exigir(env['resposta'] not in (None, {}, []), f'consulta {tipo}: resposta vazia')
+        avisos = ', '.join(a['nome'] for a in up['cabecalhos_aviso']) or 'nenhum'
+        print(f'   {tipo}: HTTP {up["status"]} {up["content_type"]}; avisos: {avisos}; forma: {_forma(env["resposta"])}')
+
+
+def verificar_consultas_negativas(base):
+    status, env = consultar(base, 'cclasstrib-cbs-ibs', '000001', '10/03/2027')
+    exigir(status == 422 and env['erro']['codigo'] == 'APURADOR-DATA_INVALIDA', 'data fora do formato aceita')
+    status, env = consultar(base, 'ncm', '2203 0000', '2027-03-10')
+    exigir(status == 422 and env['erro']['codigo'] == 'APURADOR-CODIGO_INVALIDO', 'código fora do formato aceito')
+    status, _ = consultar(base, 'is', '000001', '2027-03-10')
+    exigir(status == 404, 'tipo fora do escopo aceito')
+    # Código sintético provavelmente inexistente. Como o motor sinaliza "não encontrado"
+    # ainda não foi observado: exige-se só envelope controlado e registra-se a situação.
+    for tipo, codigo in [('ncm', '99999999'), ('cclasstrib-cbs-ibs', '999999')]:
+        status, env = consultar(base, tipo, codigo, '2027-03-10')
+        exigir(status == 200, f'inexistente {tipo}: adaptador HTTP {status}')
+        exigir(env['situacao'] in ('nao_encontrado', 'sem_dados', 'recusado'),
+               f'inexistente {tipo}: situação {env["situacao"]}, HTTP upstream {env["upstream"]["status"]}')
+        print(f'   inexistente {tipo}: situação {env["situacao"]}, HTTP upstream {env["upstream"]["status"]}; '
+              f'forma: {_forma(env["resposta"])}')
+
+
 def verificar_negativos(base):
     status, _, corpo = http(base, 'POST', '/api/simular/regular', b'{', 'application/json')
     exigir(status == 422 and json.loads(corpo)['erro']['codigo'] == 'APURADOR-JSON_INVALIDO', 'JSON inválido aceito')
@@ -148,6 +211,8 @@ def main():
         ('regular real', lambda: verificar_regular(simular(base, 'regular'))),
         ('simples real', lambda: verificar_simples(simular(base, 'simples'))),
         ('entradas recusadas', lambda: verificar_negativos(base)),
+        ('consulta de códigos real', lambda: verificar_consultas(base)),
+        ('consulta: recusas e inexistente', lambda: verificar_consultas_negativas(base)),
     ]
     falhas = 0
     for nome, passo in passos:

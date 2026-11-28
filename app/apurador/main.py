@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import resultado, upstream
+from . import consulta, resultado, upstream
 from .config import RAIZ, Config
 
 # Mapeamento fixo regime → motor/rota. Rotas conferidas em scripts/f0_smoke.py e docs/f0.md.
@@ -174,6 +174,54 @@ def criar_app(config=None):
             },
             'resumo': resultado.resumir(dados, resp.status, resp.avisos),
             'resposta': transporte,
+        })
+
+    @app.get('/api/consultas/{tipo}')
+    async def consultar(tipo: str, request: Request):
+        """Consulta pontual no Regular. Tipo e rota fixos; o navegador só envia
+        `codigo` e `data`, validados e recodificados aqui. Nada é armazenado."""
+        definicao = consulta.TIPOS.get(tipo)
+        if definicao is None:
+            return erro(404, 'APURADOR-CONSULTA_DESCONHECIDA', 'Tipo de consulta não disponível.')
+        q = request.query_params
+        try:
+            codigo = consulta.validar_codigo(tipo, q.getlist('codigo'))
+            data = consulta.validar_data(q.getlist('data'))
+        except consulta.EntradaInvalida as e:
+            return erro(e.status, e.codigo, e.mensagem)
+
+        url = config.regular_url + consulta.caminho(tipo, codigo, data)
+        try:
+            resp = await run_in_threadpool(upstream.obter, url,
+                                           timeout=config.timeout_s, limite=config.max_resposta)
+        except upstream.ErroUpstream as e:
+            return erro(e.status, e.codigo, e.mensagem)
+
+        dados, json_valido = None, False
+        if resp.corpo and resp.content_type in TIPOS_JSON:
+            try:
+                dados = resultado.para_transporte(resultado.carregar_json(resp.corpo))
+                json_valido = True
+            except resultado.JsonInvalido:
+                dados = None
+        if 200 <= resp.status < 300 and resp.corpo and not json_valido:
+            return erro(502, 'APURADOR-RESPOSTA_INVALIDA', 'O motor respondeu sem JSON válido.')
+
+        return JSONResponse({
+            'tipo': tipo,
+            'nome': definicao['nome'],
+            'codigo': codigo,
+            'data': data,
+            'aviso': consulta.AVISO,
+            'motor': pins[MOTORES['regular']['componente']],
+            'upstream': {
+                'status': resp.status,
+                'rota': definicao['rota'],
+                'content_type': resp.content_type,
+                'cabecalhos_aviso': resp.avisos,
+            },
+            'situacao': consulta.situacao(resp.status, dados),
+            'resposta': dados,
         })
 
     web = RAIZ / 'web' / 'dist'

@@ -1,4 +1,5 @@
-import { eRegistro, type Envelope, type Regime, type VersaoMotor } from './tipos'
+import { caminhoConsulta, type TipoConsulta } from './consulta'
+import { eRegistro, type Envelope, type EnvelopeConsulta, type Regime, type VersaoMotor } from './tipos'
 
 export class FalhaApi extends Error {
   constructor(
@@ -74,6 +75,33 @@ export async function simular(regime: Regime, texto: string, sinal: AbortSignal)
     signal: sinal,
   })
   if (!eEnvelope(dados)) {
+    throw new FalhaApi('RESPOSTA_INESPERADA', 'Resposta do adaptador fora do formato esperado.')
+  }
+  return dados
+}
+
+function eEnvelopeConsulta(v: unknown): v is EnvelopeConsulta {
+  return (
+    eRegistro(v) &&
+    typeof v.codigo === 'string' &&
+    typeof v.data === 'string' &&
+    typeof v.situacao === 'string' &&
+    eRegistro(v.motor) &&
+    eRegistro(v.upstream) &&
+    Array.isArray(v.upstream.cabecalhos_aviso)
+  )
+}
+
+// Consulta pontual: o navegador escolhe só o tipo (lista fixa), o código e a data.
+// O destino upstream é montado no servidor.
+export async function consultar(
+  tipo: TipoConsulta,
+  codigo: string,
+  data: string,
+  sinal: AbortSignal,
+): Promise<EnvelopeConsulta> {
+  const dados = await requisitar(caminhoConsulta(tipo, codigo, data), { signal: sinal })
+  if (!eEnvelopeConsulta(dados)) {
     throw new FalhaApi('RESPOSTA_INESPERADA', 'Resposta do adaptador fora do formato esperado.')
   }
   return dados

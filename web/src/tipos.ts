@@ -47,6 +47,27 @@ export interface Envelope {
   resposta: unknown
 }
 
+// GET /api/consultas/{tipo}. `resposta` é o DTO do motor sem interpretação:
+// a forma não foi conferida nos fontes fixados, então nada aqui supõe campos fiscais.
+export type SituacaoConsulta = 'encontrado' | 'sem_dados' | 'nao_encontrado' | 'recusado' | 'falha_motor'
+
+export interface EnvelopeConsulta {
+  tipo: string
+  nome: string
+  codigo: string
+  data: string
+  aviso: string
+  motor: PinMotor
+  upstream: {
+    status: number
+    rota: string
+    content_type: string
+    cabecalhos_aviso: CabecalhoAviso[]
+  }
+  situacao: SituacaoConsulta
+  resposta: unknown
+}
+
 export type Registro = Record<string, unknown>
 
 export function eRegistro(v: unknown): v is Registro {
