@@ -67,9 +67,19 @@ def avisos_de(cabecalhos):
 
 def enviar(url, corpo, *, timeout, limite):
     """POST JSON para URL montada no servidor. Erros saem sem URL, corpo ou detalhe interno."""
-    prazo = time.monotonic() + timeout
     req = urllib.request.Request(url, data=corpo, method='POST', headers={
         'Content-Type': 'application/json', 'Accept': 'application/json'})
+    return _executar(req, timeout, limite)
+
+
+def obter(url, *, timeout, limite):
+    """GET sem corpo para URL montada no servidor; mesmas garantias de `enviar`."""
+    req = urllib.request.Request(url, method='GET', headers={'Accept': 'application/json'})
+    return _executar(req, timeout, limite)
+
+
+def _executar(req, timeout, limite):
+    prazo = time.monotonic() + timeout
     try:
         resp = OPENER.open(req, timeout=timeout)
     except urllib.error.HTTPError as erro:

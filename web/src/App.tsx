@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FalhaApi, carregarExemplo, carregarVersoes, simular } from './api'
 import { ErroJson, analisar, pendencias, serializar, type No } from './arvore'
+import { Consulta } from './Consulta'
 import { ESQUEMAS } from './esquema'
 import { Formulario, idCampo, type Alterar } from './Formulario'
 import { Resultado, type EstadoResultado } from './Resultado'
@@ -190,6 +191,9 @@ export default function App() {
           Demonstração local com exemplos sintéticos, não produção. Não é apuração oficial, não emite nem transmite
           documentos. Não insira dados reais de clientes. Projeto independente, sem vínculo governamental.
         </p>
+        <p className="atalho">
+          <a href="#consulta">Ir para a consulta de códigos (NCM, NBS, cClassTrib)</a>
+        </p>
       </header>
 
       <p className="sr-only" role="status" aria-live="polite">
@@ -348,6 +352,9 @@ export default function App() {
         </section>
 
         <Resultado ref={titulo} estado={estado} />
+
+        {/* Estado próprio: consultar não altera a operação nem o resultado da simulação. */}
+        <Consulta />
       </main>
 
       <footer className="rodape">

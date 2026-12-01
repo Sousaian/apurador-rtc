@@ -3,7 +3,7 @@ import { FalhaApi } from './api'
 import { eRegistro, type Envelope, type Registro, type Situacao } from './tipos'
 import { folhas, texto } from './valores'
 
-type Tom = 'ok' | 'aviso' | 'erro' | 'neutro'
+export type Tom = 'ok' | 'aviso' | 'erro' | 'neutro'
 
 // Rótulos para estados declarados pelo motor. Estado desconhecido aparece cru.
 const ESTADOS: Record<string, { rotulo: string; tom: Tom }> = {
@@ -24,7 +24,7 @@ const SITUACOES: Record<Situacao, { titulo: string; tom: Tom }> = {
   rejeitado: { titulo: 'O motor recusou a requisição', tom: 'erro' },
 }
 
-function Tag({ tom, children }: { tom: Tom; children: ReactNode }) {
+export function Tag({ tom, children }: { tom: Tom; children: ReactNode }) {
   return <span className={`tag tag-${tom}`}>{children}</span>
 }
 
@@ -46,7 +46,7 @@ function explicar(env: Envelope): string {
   }
 }
 
-function TabelaValores({ dados, titulo }: { dados: unknown; titulo: string }) {
+export function TabelaValores({ dados, titulo }: { dados: unknown; titulo: string }) {
   const linhas = folhas(dados)
   return (
     <div className="tabela-rolagem" role="region" aria-label={titulo} tabIndex={0}>

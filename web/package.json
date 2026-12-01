@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/arvore.test.mjs",
+    "test": "node --test test/arvore.test.mjs test/consulta.test.mjs",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

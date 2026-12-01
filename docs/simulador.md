@@ -16,6 +16,7 @@ Não usar dados reais de clientes.
 | Testes de API | `tests/test_api.py`, `tests/test_resultado.py` | Motor falso em loopback; não substituem os motores reais |
 | E2E | `scripts/e2e_app.py` | UI servida + API + motores reais do F0, reaproveitando os validadores do smoke |
 | Execução | `deploy/compose.app.yaml`, `deploy/Dockerfile.app` | Sobreposição ao F0; somente o app publica, em `127.0.0.1:8000` |
+| Consulta de códigos | `web/src/Consulta.tsx`, `web/src/consulta.js`, `app/apurador/consulta.py` | NCM, NBS e cClassTrib (CBS/IBS) por código e data no Regular; ver [consulta.md](consulta.md) |
 
 F0 não foi alterado em comportamento: `compose.f0.yaml`, smoke, fixtures e Dockerfiles
 originais seguem iguais; `.dockerignore` só ganhou entradas para o app.
@@ -34,6 +35,8 @@ Rotas fixas no código (`app/apurador/main.py`), conferidas em `scripts/f0_smoke
   “não verificado no motor em execução”. O F0 proíbe `/versao/status`; não há verificação ao vivo.
 - `POST /api/simular/{regime}` → corpo `application/json` repassado **byte a byte** ao motor.
   Resposta: envelope `{regime, nome, aviso, motor, upstream, resumo, resposta}`.
+- `GET /api/consultas/{tipo}?codigo=&data=` → consulta pontual no Regular, tipos e rotas fixos;
+  contrato, validação e limites em [consulta.md](consulta.md).
 
 Valores: a resposta upstream é lida com `Decimal`; números não inteiros seguem como
 **string com o texto exato do motor** (`"1000.00"`, `"56.76"`). Inteiros na faixa exata do
@@ -189,7 +192,8 @@ python -m venv .local/venv && .local/venv/bin/pip install -r app/requirements.tx
 números e códigos com texto exato, centavos com vírgula/ponto, valores que `float`
 arredondaria, entradas ambíguas recusadas, edição que preserva opcionais, IS aninhado e
 campos desconhecidos, criação/remoção de grupo, mínimo de um item e bloqueio por campo inválido.
-Não cobre renderização React nem navegador.
+Não cobre renderização React nem navegador. `test/consulta.test.mjs` cobre o formato da
+consulta de códigos (ver [consulta.md](consulta.md#testes)).
 
 Sem FastAPI, `tests/test_api.py` aparece como `skipped` com motivo `PENDENTE`; isso não é aprovação.
 
