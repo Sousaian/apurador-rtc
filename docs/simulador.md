@@ -196,6 +196,8 @@ Não cobre renderização React nem navegador. `test/consulta.test.mjs` cobre o 
 consulta de códigos (ver [consulta.md](consulta.md#testes)).
 
 Sem FastAPI, `tests/test_api.py` aparece como `skipped` com motivo `PENDENTE`; isso não é aprovação.
+Na CI ([ci.md](ci.md)) as dependências estão instaladas e qualquer skip faz o job falhar;
+`python -B scripts/ci.py python` aplica a mesma regra localmente.
 
 ## Verificação manual no navegador (pendente a cada mudança de UI)
 
