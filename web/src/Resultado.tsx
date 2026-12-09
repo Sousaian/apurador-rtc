@@ -173,23 +173,6 @@ function ConteudoResultado({ env }: { env: Envelope }) {
           <dd>{env.nome}</dd>
         </div>
         <div>
-          <dt>Motor</dt>
-          <dd>
-            {env.motor.componente} {env.motor.versao}
-            {env.motor.pre_release && ' (pré-release)'}
-          </dd>
-        </div>
-        <div>
-          <dt>Origem da versão</dt>
-          <dd>{env.motor.origem_versao}</dd>
-        </div>
-        <div>
-          <dt>Rota upstream</dt>
-          <dd>
-            <code>{env.upstream.rota}</code> · HTTP {env.upstream.status}
-          </dd>
-        </div>
-        <div>
           <dt>Itens por estado</dt>
           <dd>
             {Object.entries(env.resumo.por_estado).length === 0
@@ -203,7 +186,7 @@ function ConteudoResultado({ env }: { env: Envelope }) {
         </div>
       </dl>
 
-      <section aria-labelledby="t-avisos" className="bloco">
+      <section aria-labelledby="t-avisos" className={avisos.length > 0 ? 'bloco faixa faixa-aviso' : 'bloco'}>
         <h3 id="t-avisos">Cabeçalhos de aviso do motor</h3>
         {avisos.length > 0 ? (
           <ul className="avisos">
@@ -254,9 +237,31 @@ function ConteudoResultado({ env }: { env: Envelope }) {
         </section>
       )}
 
-      <details className="bloco">
-        <summary>JSON completo devolvido pelo adaptador</summary>
-        <pre className="bruto">{JSON.stringify(env, null, 2)}</pre>
+      <details className="bloco tecnico">
+        <summary>Detalhes técnicos: motor, rota e JSON</summary>
+        <dl className="meta">
+          <div>
+            <dt>Motor</dt>
+            <dd>
+              {env.motor.componente} {env.motor.versao}
+              {env.motor.pre_release && ' (pré-release)'}
+            </dd>
+          </div>
+          <div>
+            <dt>Origem da versão</dt>
+            <dd>{env.motor.origem_versao}</dd>
+          </div>
+          <div>
+            <dt>Rota upstream</dt>
+            <dd>
+              <code>{env.upstream.rota}</code> · HTTP {env.upstream.status}
+            </dd>
+          </div>
+        </dl>
+        <p className="rotulo">JSON completo devolvido pelo adaptador</p>
+        <pre className="bruto" tabIndex={0} aria-label="JSON completo devolvido pelo adaptador">
+          {JSON.stringify(env, null, 2)}
+        </pre>
       </details>
     </>
   )
@@ -279,7 +284,8 @@ export const Resultado = forwardRef<HTMLHeadingElement, { estado: EstadoResultad
       </h2>
       {estado.tipo === 'vazio' && (
         <p className="vazio">
-          Nenhuma simulação executada nesta sessão. Escolha o regime, revise a operação e execute. Nada é salvo.
+          Nenhuma simulação executada nesta sessão. Escolha o regime, revise a operação e use “Executar simulação”.
+          Nada é salvo.
         </p>
       )}
       {estado.tipo === 'carregando' && <p className="vazio">Consultando o motor {estado.regime}…</p>}
@@ -287,7 +293,8 @@ export const Resultado = forwardRef<HTMLHeadingElement, { estado: EstadoResultad
         <div className="faixa faixa-erro" role="alert">
           <p className="faixa-titulo">Simulação não concluída</p>
           <p>{estado.erro.message}</p>
-          <p>
+          <p>Nenhum resultado foi recebido. Revise a operação e execute de novo.</p>
+          <p className="faixa-fixa">
             Código: <code>{estado.erro.codigo}</code>
             {estado.erro.status !== undefined && ` · HTTP ${estado.erro.status}`}
           </p>

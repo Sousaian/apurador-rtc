@@ -73,28 +73,9 @@ function Retorno({ env }: { env: EnvelopeConsulta }) {
             <code>{env.data}</code>
           </dd>
         </div>
-        <div>
-          <dt>Origem</dt>
-          <dd>
-            {env.motor.componente} {env.motor.versao}
-            {env.motor.pre_release && ' (pré-release)'}
-            <br />
-            <code className="commit">{env.motor.commit}</code>
-          </dd>
-        </div>
-        <div>
-          <dt>Origem da versão</dt>
-          <dd>{env.motor.origem_versao}</dd>
-        </div>
-        <div>
-          <dt>Rota upstream</dt>
-          <dd>
-            <code>{env.upstream.rota}</code> · HTTP {env.upstream.status}
-          </dd>
-        </div>
       </dl>
 
-      <section aria-labelledby="t-consulta-avisos" className="bloco">
+      <section aria-labelledby="t-consulta-avisos" className={avisos.length > 0 ? 'bloco faixa faixa-aviso' : 'bloco'}>
         <h4 id="t-consulta-avisos">Cabeçalhos de aviso do motor</h4>
         {avisos.length > 0 ? (
           <ul className="avisos">
@@ -120,15 +101,48 @@ function Retorno({ env }: { env: EnvelopeConsulta }) {
         Nada foi aplicado à operação. Para usar um código no simulador, digite-o no campo correspondente do formulário.
       </p>
 
-      <details className="bloco">
-        <summary>JSON completo devolvido pelo adaptador</summary>
-        <pre className="bruto">{JSON.stringify(env, null, 2)}</pre>
+      <details className="bloco tecnico">
+        <summary>Detalhes técnicos: origem, rota e JSON</summary>
+        <dl className="meta">
+          <div>
+            <dt>Origem</dt>
+            <dd>
+              {env.motor.componente} {env.motor.versao}
+              {env.motor.pre_release && ' (pré-release)'}
+              <br />
+              <code className="commit">{env.motor.commit}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Origem da versão</dt>
+            <dd>{env.motor.origem_versao}</dd>
+          </div>
+          <div>
+            <dt>Rota upstream</dt>
+            <dd>
+              <code>{env.upstream.rota}</code> · HTTP {env.upstream.status}
+            </dd>
+          </div>
+        </dl>
+        <p className="rotulo">JSON completo devolvido pelo adaptador</p>
+        <pre className="bruto" tabIndex={0} aria-label="JSON completo devolvido pelo adaptador">
+          {JSON.stringify(env, null, 2)}
+        </pre>
       </details>
     </>
   )
 }
 
-export function Consulta() {
+interface Props {
+  /** Painel visível. Resposta com o painel oculto não move o foco. */
+  ativa: boolean
+  /** Texto de status (anunciado pelo App fora dos painéis) e se há consulta em andamento. */
+  aoMudar: (status: string, pendente: boolean) => void
+  /** Resposta (sucesso ou erro) chegou com o painel oculto. */
+  aoRespostaOculta: () => void
+}
+
+export function Consulta({ ativa, aoMudar, aoRespostaOculta }: Props) {
   const [tipo, setTipo] = useState<TipoConsulta>('ncm')
   const [codigo, setCodigo] = useState('')
   const [data, setData] = useState('')
@@ -138,11 +152,16 @@ export function Consulta() {
   const titulo = useRef<HTMLHeadingElement>(null)
   const campoCodigo = useRef<HTMLInputElement>(null)
   const campoData = useRef<HTMLInputElement>(null)
+  // Lida no efeito de resposta sem que trocar de aba o dispare de novo.
+  const visivel = useRef(ativa)
+  visivel.current = ativa
 
   useEffect(() => () => controle.current?.abort(), [])
   useEffect(() => {
-    if (estado.tipo === 'resultado' || estado.tipo === 'erro') titulo.current?.focus()
-  }, [estado])
+    if (estado.tipo !== 'resultado' && estado.tipo !== 'erro') return
+    if (visivel.current) titulo.current?.focus()
+    else aoRespostaOculta()
+  }, [estado, aoRespostaOculta])
 
   const definicao = tipoConsulta(tipo) ?? TIPOS_CONSULTA[0]
   const vCodigo = validarCodigo(tipo, codigo)
@@ -192,6 +211,10 @@ export function Consulta() {
           ? 'Consulta não concluída.'
           : ''
 
+  useEffect(() => {
+    aoMudar(status, carregando)
+  }, [status, carregando, aoMudar])
+
   const descCodigo = erroCodigo ? 'c-codigo-ajuda c-codigo-erro' : 'c-codigo-ajuda'
   const descData = erroData ? 'c-data-ajuda c-data-erro' : 'c-data-ajuda'
 
@@ -199,11 +222,8 @@ export function Consulta() {
     <section id="consulta" className="painel consulta" aria-labelledby="t-consulta">
       <h2 id="t-consulta">Consulta de códigos</h2>
       <p className="ajuda">
-        Consulta pontual de NCM, NBS ou cClassTrib (CBS/IBS) nos dados abertos do motor regular local, na versão
-        fixada. Independente da operação: nada é lido do formulário nem aplicado a ele. Não é recomendação fiscal.
-      </p>
-      <p className="sr-only" role="status" aria-live="polite">
-        {status}
+        Consulta pontual de NCM, NBS ou cClassTrib (CBS/IBS) numa data, nos dados abertos do motor regular local.
+        Independente da operação: nada é lido do formulário nem aplicado a ele. Não é recomendação fiscal.
       </p>
 
       <div className="consulta-grade">
@@ -312,7 +332,8 @@ export function Consulta() {
             <div className="faixa faixa-erro" role="alert">
               <p className="faixa-titulo">Consulta não concluída</p>
               <p>{estado.erro.message}</p>
-              <p>
+              <p>Confira o código e a data e tente de novo.</p>
+              <p className="faixa-fixa">
                 Código: <code>{estado.erro.codigo}</code>
                 {estado.erro.status !== undefined && ` · HTTP ${estado.erro.status}`}
               </p>

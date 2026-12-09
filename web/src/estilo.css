@@ -27,6 +27,11 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--fundo);
@@ -36,9 +41,28 @@ body {
   line-height: 1.5;
 }
 
+/* Painéis de aba usam `hidden`; nenhuma regra de layout (ex.: .grade) pode reexibi-los. */
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
+}
+
+/* Alvos que recebem foco programático (resultado, retorno, itens) não ficam colados à borda. */
+[tabindex='-1'] {
+  scroll-margin-top: 1rem;
+}
+
+button,
+summary,
+label,
+select,
+input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(29, 78, 137, 0.15);
 }
 
 code,
@@ -59,6 +83,11 @@ h5 {
 h1 {
   font-size: 1.6rem;
   font-weight: 650;
+  margin: 0;
+}
+h1,
+h2 {
+  text-wrap: balance;
 }
 h2 {
   font-size: 1.2rem;
@@ -98,22 +127,74 @@ h5 {
 }
 
 .topo {
-  border-bottom: 1px solid var(--borda);
-  padding-bottom: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 .marca {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.125rem;
   color: var(--suave);
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.aviso-fixo {
-  margin: 0.5rem 0 0;
-  max-width: 60rem;
+.subtitulo {
+  margin: 0.125rem 0 0;
   color: var(--suave);
+}
+/* Aviso fiscal fixo: texto literal, sempre visível acima das abas. */
+.aviso-fixo {
+  margin: 0.75rem 0 0;
+  max-width: 60rem;
+  padding: 0.625rem 0.875rem;
+  border-left: 4px solid var(--aviso-texto);
+  border-radius: 0 4px 4px 0;
+  background: var(--aviso-fundo);
+  color: var(--texto);
   font-size: 0.9375rem;
+}
+
+/* Abas: sublinhado na ativa (não só cor), alvos de 44 px, sem rolagem horizontal em 360 px. */
+.abas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--borda-forte);
+  margin-bottom: 1rem;
+}
+button.aba {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: var(--suave);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40rem) {
+  button.aba {
+    flex: 0 0 auto;
+  }
+}
+button.aba:hover {
+  background: var(--neutro-fundo);
+  color: var(--texto);
+}
+button.aba[aria-selected='true'],
+button.aba[aria-selected='true']:hover {
+  border-color: var(--borda-forte) var(--borda-forte) var(--primario);
+  background: var(--superficie);
+  color: var(--texto);
+}
+button.aba:focus-visible {
+  outline-offset: -3px;
+}
+.aba-indicador {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--aviso-texto);
 }
 
 .grade {
@@ -155,6 +236,7 @@ h5 {
   display: flex;
   gap: 0.625rem;
   align-items: flex-start;
+  min-height: 2.75rem;
   padding: 0.5rem 0.625rem;
   border: 1px solid var(--borda);
   border-radius: 4px;
@@ -165,8 +247,14 @@ h5 {
   background: var(--neutro-fundo);
 }
 .opcao input {
-  margin-top: 0.25rem;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.1875rem 0 0;
   accent-color: var(--primario);
+}
+.opcao > span {
+  min-width: 0;
 }
 .opcao-nome {
   display: block;
@@ -261,10 +349,12 @@ fieldset {
   display: block;
   width: 100%;
   min-width: 0;
+  min-height: 2.75rem;
   margin-top: 0.125rem;
   font: inherit;
   font-family: var(--mono);
-  font-size: 0.9375rem;
+  /* 16 px: evita o zoom automático do iOS ao focar. */
+  font-size: 1rem;
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--borda-forte);
   border-radius: 4px;
@@ -318,7 +408,7 @@ fieldset {
 }
 button.discreto {
   font-size: 0.875rem;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.75rem;
 }
 .preservados {
   overflow-wrap: anywhere;
@@ -337,6 +427,7 @@ button.discreto {
 button {
   font: inherit;
   font-weight: 600;
+  min-height: 2.75rem;
   padding: 0.5rem 0.95rem;
   border-radius: 4px;
   border: 1px solid var(--borda-forte);
@@ -359,13 +450,21 @@ button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
+@media (max-width: 30rem) {
+  .acoes-principais > button {
+    flex: 1 1 100%;
+  }
+}
 
 .bloco {
   margin-top: 1.25rem;
 }
-.versoes {
+.tecnico {
   border-top: 1px solid var(--borda);
-  padding-top: 1rem;
+  padding-top: 0.25rem;
+}
+.tecnico .rotulo {
+  margin: 0.75rem 0 0.25rem;
 }
 
 .meta {
@@ -557,6 +656,8 @@ details summary {
   cursor: pointer;
   font-weight: 600;
   margin-top: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0;
 }
 .bruto {
   max-height: 28rem;
@@ -574,17 +675,7 @@ details summary {
   overflow-wrap: anywhere;
 }
 
-/* Consulta de códigos: largura total abaixo do simulador; uma coluna em telas estreitas. */
-.atalho {
-  margin: 0.5rem 0 0;
-  font-size: 0.9375rem;
-}
-.atalho a {
-  color: var(--foco);
-}
-.consulta {
-  grid-column: 1 / -1;
-}
+/* Consulta de códigos: painel próprio na aba; uma coluna em telas estreitas. */
 .consulta > h2:focus-visible,
 .consulta-retorno > h3:focus-visible {
   outline-offset: 4px;
@@ -607,14 +698,50 @@ details summary {
 
 .rodape {
   margin-top: 1.5rem;
+  border-top: 1px solid var(--borda);
+  padding-top: 0.25rem;
   color: var(--suave);
   font-size: 0.8125rem;
+}
+.rodape > p {
+  margin: 0.5rem 0 0;
+}
+.versoes > summary {
+  color: var(--texto);
+  font-size: 0.875rem;
+}
+.versoes {
+  max-width: 48rem;
+}
+
+/* 360–390 px: menos recuo em painéis e grupos aninhados para sobrar largura aos campos. */
+@media (max-width: 30rem) {
+  .pagina {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+  .painel {
+    padding: 0.875rem 0.75rem 1rem;
+  }
+  .secao,
+  .item-form {
+    padding: 0.375rem 0.5rem 0.625rem;
+  }
+  .grupo {
+    padding-left: 0.5rem;
+  }
+  h1 {
+    font-size: 1.4rem;
+  }
 }
 
 @media (forced-colors: active) {
   .tag,
   .faixa,
-  .item-problema {
+  .item-problema,
+  .aviso-fixo {
     border: 1px solid CanvasText;
+  }
+  button.aba[aria-selected='true'] {
+    border-bottom: 3px solid Highlight;
   }
 }
